@@ -57,7 +57,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * Launcher direto para o cliente de PC do Digital Tales Origin que o proprio jogador instala.
  * O APK nao contem nenhum arquivo do jogo. Na 1a vez o jogador indica a pasta do jogo
- * (a que tem o DigitalTalesLauncher.exe); o app copia para dentro do Wine (C:\Games\DigitalTales),
+ * (a que tem o DigitalTalesLauncher.exe); o app MOVE para dentro do Wine (C:\Games\DigitalTales), arquivo por
+ * arquivo, apagando a origem de cada um assim que ele e copiado (o jogo nunca fica duas vezes no celular),
  * porque o launcher nao consegue atualizar arquivos direto no armazenamento do Android.
  * Depois disso o app abre direto no launcher do jogo.
  *
@@ -295,7 +296,7 @@ public class DtoLauncherActivity extends AppCompatActivity {
 
         String warning = "";
         if (exe == null && prefs.getString(K_SOURCE, "").length() > 0 && copyMode)
-            warning = "⚠ A cópia do jogo dentro do app não foi encontrada. Toque em \"Pasta do jogo\" para copiar de novo.";
+            warning = "⚠ O jogo não foi encontrado dentro do app. Toque em \"Pasta do jogo\" e escolha a pasta de novo.";
         tvWarning.setText(warning);
         tvWarning.setVisibility(warning.isEmpty() ? View.GONE : View.VISIBLE);
 
@@ -404,9 +405,9 @@ public class DtoLauncherActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
             .setTitle("Pasta do jogo")
             .setMessage("Escolha a pasta do Digital Tales (a que tem o DigitalTalesLauncher.exe).\n\n" +
-                        "O app copia o jogo para dentro dele, porque o launcher não consegue atualizar arquivos direto no " +
-                        "armazenamento do Android. Basta a pasta do launcher: ele mesmo baixa o resto do jogo.\n\n" +
-                        "Depois da cópia você pode apagar a pasta original para liberar espaço.")
+                        "O app MOVE o jogo para dentro dele (não duplica: cada arquivo sai da pasta original assim que " +
+                        "entra no app), porque o launcher não consegue atualizar arquivos direto no armazenamento do Android.\n\n" +
+                        "Basta a pasta do launcher: ele mesmo baixa o resto do jogo.")
             .setPositiveButton("Escolher pasta", (d, w) -> pickFolder())
             .setNegativeButton(android.R.string.cancel, null)
             .show();
@@ -504,7 +505,7 @@ public class DtoLauncherActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
             .setTitle("Como usar o jogo?")
             .setItems(new String[]{
-                "Copiar para dentro do app (recomendado)",
+                "Mover para dentro do app (recomendado, não duplica)",
                 "Usar direto da pasta (sem copiar, pode dar erro ao atualizar)"}, (d, which) -> {
                 prefs.edit().putString(K_SOURCE, dir.getPath()).putString(K_EXE, exeRel).apply();
                 if (which == 1) {
@@ -546,7 +547,7 @@ public class DtoLauncherActivity extends AppCompatActivity {
         box.addView(label);
         box.addView(bar);
         final AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("Copiando o Digital Tales")
+            .setTitle("Movendo o Digital Tales para o app")
             .setView(box)
             .setCancelable(false)
             .setNegativeButton("Cancelar", (d, w) -> cancel.set(true))
@@ -557,10 +558,10 @@ public class DtoLauncherActivity extends AppCompatActivity {
             try {
                 final long total = sizeOf(src);
                 long free = new StatFs(getFilesDir().getPath()).getAvailableBytes();
-                long already = dst.isDirectory() ? sizeOf(dst) : 0;
-                if (total - already > free - 512L * 1024 * 1024) {
-                    error = "Sem espaço: o jogo tem " + gb(total) + " e há " + gb(free) + " livres.\n\n" +
-                            "Dica: copie só a pasta do launcher (sem a pasta de dados do jogo). Ele baixa o resto sozinho.";
+                // movendo arquivo por arquivo, so precisa de espaco para o maior arquivo de cada vez
+                long biggest = largestFile(src);
+                if (biggest > free - 512L * 1024 * 1024) {
+                    error = "Sem espaço: o maior arquivo do jogo tem " + gb(biggest) + " e há só " + gb(free) + " livres.";
                 }
                 else {
                     final long[] done = {0};
@@ -577,11 +578,11 @@ public class DtoLauncherActivity extends AppCompatActivity {
                             });
                         }
                     });
-                    if (cancel.get()) error = "Cópia cancelada. Toque em \"Pasta do jogo\" para continuar depois (o que já foi copiado é aproveitado).";
+                    if (cancel.get()) error = "Cancelado. O que já foi movido está no app; toque em \"Pasta do jogo\" e escolha a mesma pasta para terminar.";
                 }
             }
             catch (IOException e) {
-                error = "Erro ao copiar: " + e.getMessage();
+                error = "Erro ao mover: " + e.getMessage();
             }
             final String err = error;
             handler.post(() -> {
@@ -590,8 +591,8 @@ public class DtoLauncherActivity extends AppCompatActivity {
                 if (err != null) alert(err);
                 else {
                     new AlertDialog.Builder(this)
-                        .setTitle("Jogo copiado ✔")
-                        .setMessage("Tudo pronto. Se quiser liberar espaço, já pode apagar a pasta original:\n" + src.getPath())
+                        .setTitle("Jogo movido ✔")
+                        .setMessage("Tudo pronto. O jogo agora fica só dentro do app (sem cópia duplicada).")
                         .setPositiveButton("Jogar agora", (d, w) -> play())
                         .setNegativeButton("Depois", null)
                         .show();
@@ -602,7 +603,19 @@ public class DtoLauncherActivity extends AppCompatActivity {
 
     private interface Progress { void add(long bytes); }
 
-    /** Copia a pasta inteira; arquivos que ja existem com o mesmo tamanho sao pulados (retoma a copia). */
+    private static long largestFile(File f) {
+        if (f.isFile()) return f.length();
+        long max = 0;
+        File[] files = f.listFiles();
+        if (files != null) for (File c : files) max = Math.max(max, largestFile(c));
+        return max;
+    }
+
+    /**
+     * Move a pasta inteira para dentro do app: cada arquivo e copiado e, so depois de completo, apagado da origem.
+     * Assim o jogo nunca ocupa o dobro. Arquivos que ja estao no app com o mesmo tamanho sao so apagados da origem
+     * (limpa uma copia antiga duplicada e permite continuar depois de cancelar).
+     */
     private static void copyTree(File src, File dst, AtomicBoolean cancel, Progress progress) throws IOException {
         if (cancel.get()) return;
         if (src.isDirectory()) {
@@ -610,10 +623,17 @@ public class DtoLauncherActivity extends AppCompatActivity {
             File[] files = src.listFiles();
             if (files == null) return;
             for (File f : files) copyTree(f, new File(dst, f.getName()), cancel, progress);
+            if (!cancel.get()) src.delete(); // so apaga se a pasta ficou vazia
             return;
         }
         if (dst.isFile() && dst.length() == src.length()) {
             progress.add(src.length());
+            src.delete();
+            return;
+        }
+        long size = src.length();
+        if (src.renameTo(dst)) { // mesmo disco: instantaneo
+            progress.add(size);
             return;
         }
         byte[] buf = new byte[1024 * 1024];
@@ -625,8 +645,13 @@ public class DtoLauncherActivity extends AppCompatActivity {
                 progress.add(r);
             }
         }
-        if (cancel.get()) dst.delete();
-        else dst.setLastModified(src.lastModified());
+        if (cancel.get() || dst.length() != size) {
+            dst.delete();
+            if (!cancel.get()) throw new IOException("cópia incompleta de " + src.getName());
+            return;
+        }
+        dst.setLastModified(src.lastModified());
+        src.delete();
     }
 
     // ------------------------------------------------------------------ container Wine
