@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: tela de abertura escura com a mira, sem o fundo branco -->
+    <style name="M2Theme" parent="@style/AppThemeDark">
+        <item name="android:windowBackground">@color/m2_bg</item>
+        <item name="android:statusBarColor">@color/m2_bg</item>
+        <item name="android:navigationBarColor">@color/m2_bg</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowSplashScreenBackground">@color/m2_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/m2_bg</item>
+    </style>
+</resources>

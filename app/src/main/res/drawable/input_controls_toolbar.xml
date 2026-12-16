@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Barra do editor de controles no estilo do port M2 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#F01B1F24" />
+    <corners android:radius="16dp" />
+    <stroke android:width="1.5dp" android:color="#80F28C28" />
+</shape>

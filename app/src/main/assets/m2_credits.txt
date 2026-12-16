@@ -1,0 +1,72 @@
+MERCENÁRIOS 2 – PORT ANDROID
+Port por Dev Alway-l
+
+O que é este app
+Este é um port por camada de compatibilidade: a versão original de PC do
+Mercenaries 2: World in Flames roda sem modificações, traduzida em tempo real:
+  • Box64 traduz o processador (x86 → ARM64)
+  • Wine traduz o Windows para Linux/Android
+  • DXVK traduz o DirectX 9 para Vulkan
+O app é um fork do Winlator, com tela, controles e configurações próprias
+para este jogo. Não é uma recompilação do jogo.
+
+Nenhum arquivo do jogo é distribuído. É necessária uma cópia própria do jogo.
+Projeto de fã, sem afiliação com a Electronic Arts ou a Pandemic Studios.
+"Mercenaries" é marca de seus respectivos donos.
+
+───────────────────────────────
+BASE DO APP
+───────────────────────────────
+Winlator — brunodev85 (Bruno)
+  https://github.com/brunodev85/winlator
+  Licença: LGPL 2.1
+  Inclui Vortek e Gladio (brunodev85), também LGPL 2.1.
+
+───────────────────────────────
+COMPONENTES INCLUÍDOS NO APK
+───────────────────────────────
+Wine — The Wine Project — winehq.org — LGPL 2.1 ou posterior
+Box64 — ptitSeb e colaboradores — github.com/ptitSeb/box64 — MIT
+DXVK (1.10.3, 2.4.1, 2.6.1, 3.1.1) — Philip Rebohle e colaboradores
+  github.com/doitsujin/dxvk — zlib/libpng
+VKD3D — The Wine Project — LGPL 2.1 ou posterior
+Mesa (Turnip, Zink, VirGL) — mesa3d.org — MIT
+CNC DDraw — FunkyFr3sh — github.com/FunkyFr3sh/cnc-ddraw — MIT
+GLIBC (com patches do Termux Pacman) — GNU — LGPL 2.1 ou posterior
+PulseAudio e ALSA — LGPL 2.1 ou posterior
+FluidSynth — LGPL 2.1
+zstd-jni — Luben Karavelov — BSD
+Apache Commons Compress e XZ for Java — Apache 2.0 / domínio público
+AndroidX e Material Components — Google — Apache 2.0
+
+───────────────────────────────
+BAIXADOS PELO JOGADOR (não vêm no APK)
+───────────────────────────────
+Drivers Turnip da comunidade, baixados das páginas de cada autor:
+  StevenMXZ — github.com/StevenMXZ/freedreno_turnip-CI
+  K11MCH1 — github.com/K11MCH1/AdrenoToolsDrivers
+  whitebelyash — github.com/whitebelyash/freedreno_turnip-CI
+  MrPurple666 (Purple Turnip) — github.com/MrPurple666/purple-turnip
+  Construídos a partir do Mesa (MIT). Formato AdrenoTools (bylaws).
+
+Frame Gen (em desenvolvimento):
+  Lossless Scaling — THS (Steam). A Lossless.dll é do próprio jogador
+  e nunca é distribuída pelo app.
+  lsfg-vk — PancakeTAS e colaboradores — lsfg-vk.dev (referência).
+
+───────────────────────────────
+REFERÊNCIAS E INSPIRAÇÃO
+───────────────────────────────
+GameNative — utkarshdalal — referência para frame gen no Android
+Daedalus Emulator (erickmendes22) — ports de God of War III e inFAMOUS,
+  referência para a tela de drivers
+PortHub — RouBR-dev — catálogo de ports para Android
+PCGamingWiki — informações sobre a versão de PC
+
+───────────────────────────────
+CÓDIGO-FONTE
+───────────────────────────────
+Como o app usa componentes LGPL (Winlator, Wine e outros), o código-fonte
+das partes modificadas deve acompanhar o APK quando ele for distribuído.
+
+Obrigado a todos os desenvolvedores desses projetos.

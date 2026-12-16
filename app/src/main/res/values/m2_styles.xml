@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="m2_bg">#1B1F24</color>
+
+    <!-- Tema das telas do port: fundo escuro desde o primeiro frame e tela cheia -->
+    <style name="M2Theme" parent="@style/AppThemeDark">
+        <item name="android:windowBackground">@color/m2_bg</item>
+        <item name="android:statusBarColor">@color/m2_bg</item>
+        <item name="android:navigationBarColor">@color/m2_bg</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+
+    <!-- Texto dos itens do menu dentro do jogo -->
+    <style name="M2MenuItemText" parent="TextAppearance.AppCompat.Body1">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

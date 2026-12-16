@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/FLContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/Toolbox"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/input_controls_toolbar"
+        android:gravity="center_vertical"
+        android:padding="6dp"
+        android:elevation="6dp">
+
+        <!-- Voltar (port Mercenarios 2) -->
+        <ImageButton
+            android:id="@+id/BTBack"
+            style="@style/ToolButton"
+            android:tint="#F28C28"
+            android:src="@drawable/icon_action_bar_back" />
+
+        <View style="@style/VerticalLine" />
+
+        <ImageButton
+            android:id="@+id/BTMove"
+            style="@style/ToolButton"
+            android:tint="#F28C28"
+            android:src="@drawable/icon_move"  />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textStyle="bold"
+                android:textColor="#B0B6BE"
+                android:textSize="11sp"
+                android:text="EDITOR DE CONTROLES" />
+
+            <TextView
+                android:id="@+id/TVProfileName"
+                android:layout_width="wrap_content"
+                android:textColor="#F28C28"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <View style="@style/VerticalLine" />
+
+        <ImageButton
+            android:id="@+id/BTAddElement"
+            style="@style/ToolButton"
+            android:tint="#F28C28"
+            android:src="@drawable/icon_add"  />
+
+        <ImageButton
+            android:id="@+id/BTRemoveElement"
+            style="@style/ToolButton"
+            android:tint="#F28C28"
+            android:src="@drawable/icon_remove"  />
+
+        <ImageButton
+            android:id="@+id/BTElementSettings"
+            style="@style/ToolButton"
+            android:tint="#F28C28"
+            android:src="@drawable/icon_settings"  />
+    </LinearLayout>
+
+    <!-- Dica do port M2 -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/input_controls_toolbar"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:text="Arraste para mover · toque e use ⚙ para tamanho e forma · tudo é salvo sozinho"
+        android:textColor="#D6DAE0"
+        android:textSize="12sp" />
+</FrameLayout>
