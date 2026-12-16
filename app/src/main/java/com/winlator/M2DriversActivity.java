@@ -139,7 +139,7 @@ public class M2DriversActivity extends AppCompatActivity {
     private View recommendationCard() {
         final M2DriverAdvisor.Advice advice = M2DriverAdvisor.analyze(this);
         LinearLayout card = M2Ui.card(this);
-        card.setBackground(M2Ui.rounded(this, Color.parseColor("#26F28C28"), 10));
+        card.setBackground(M2Ui.rounded(this, Color.parseColor("#263DB8F5"), 10));
 
         card.addView(M2Ui.text(this, "📱 " + advice.device + "  ·  " + advice.soc + "  ·  " + advice.gpu, 13, M2Ui.MUTED, false));
         TextView title = M2Ui.text(this, "★ " + advice.title, 17, Color.WHITE, true);
@@ -244,7 +244,7 @@ public class M2DriversActivity extends AppCompatActivity {
         LinearLayout card = M2Ui.card(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        if (inUse) card.setBackground(M2Ui.rounded(this, Color.parseColor("#33F28C28"), 10));
+        if (inUse) card.setBackground(M2Ui.rounded(this, Color.parseColor("#333DB8F5"), 10));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
         clp.bottomMargin = dp(8);
         card.setLayoutParams(clp);

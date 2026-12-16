@@ -21,7 +21,7 @@
         <ImageButton
             android:id="@+id/BTBack"
             style="@style/ToolButton"
-            android:tint="#F28C28"
+            android:tint="#3DB8F5"
             android:src="@drawable/icon_action_bar_back" />
 
         <View style="@style/VerticalLine" />
@@ -29,7 +29,7 @@
         <ImageButton
             android:id="@+id/BTMove"
             style="@style/ToolButton"
-            android:tint="#F28C28"
+            android:tint="#3DB8F5"
             android:src="@drawable/icon_move"  />
 
         <LinearLayout
@@ -50,7 +50,7 @@
             <TextView
                 android:id="@+id/TVProfileName"
                 android:layout_width="wrap_content"
-                android:textColor="#F28C28"
+                android:textColor="#3DB8F5"
                 android:textStyle="bold"
                 android:textSize="15sp"
                 android:layout_height="wrap_content" />
@@ -61,19 +61,19 @@
         <ImageButton
             android:id="@+id/BTAddElement"
             style="@style/ToolButton"
-            android:tint="#F28C28"
+            android:tint="#3DB8F5"
             android:src="@drawable/icon_add"  />
 
         <ImageButton
             android:id="@+id/BTRemoveElement"
             style="@style/ToolButton"
-            android:tint="#F28C28"
+            android:tint="#3DB8F5"
             android:src="@drawable/icon_remove"  />
 
         <ImageButton
             android:id="@+id/BTElementSettings"
             style="@style/ToolButton"
-            android:tint="#F28C28"
+            android:tint="#3DB8F5"
             android:src="@drawable/icon_settings"  />
     </LinearLayout>
 

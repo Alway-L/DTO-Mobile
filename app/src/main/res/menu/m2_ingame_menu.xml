@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Menu dentro do jogo do port Mercenarios 2 (substitui o menu do Winlator) -->
+<!-- Menu dentro do jogo do DTO Mobile (substitui o menu do Winlator) -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <group android:id="@+id/m2_group_game" android:checkableBehavior="none">
         <item android:icon="@drawable/icon_play" android:id="@+id/menu_item_m2_resume" android:title="Voltar ao jogo" />
@@ -7,7 +7,6 @@
     <group android:id="@+id/m2_group_settings" android:checkableBehavior="none">
         <item android:icon="@drawable/icon_settings" android:id="@+id/menu_item_m2_settings" android:title="Configurações do jogo" />
         <item android:icon="@drawable/icon_settings" android:id="@+id/menu_item_m2_drivers" android:title="Drivers de vídeo" />
-        <item android:icon="@drawable/icon_screen_effect" android:id="@+id/menu_item_m2_framegen" android:title="Frame Gen" />
     </group>
     <group android:id="@+id/m2_group_controls" android:checkableBehavior="none">
         <item android:icon="@drawable/icon_hide" android:id="@+id/menu_item_m2_toggle_controls" android:title="Mostrar / ocultar controles" />

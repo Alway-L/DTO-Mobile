@@ -252,7 +252,7 @@ public final class M2Drivers {
         conn.setConnectTimeout(15000);
         conn.setReadTimeout(30000);
         conn.setInstanceFollowRedirects(true);
-        conn.setRequestProperty("User-Agent", "Mercenarios2-Port");
+        conn.setRequestProperty("User-Agent", "DTO-Mobile");
         conn.setRequestProperty("Accept", "application/vnd.github+json, */*");
         int code;
         try {

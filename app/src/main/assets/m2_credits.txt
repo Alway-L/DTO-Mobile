@@ -1,18 +1,17 @@
-MERCENÁRIOS 2 – PORT ANDROID
-Port por Dev Alway-l
+DTO MOBILE
+Dev Alway-L · Projeto de fã, não oficial
 
 O que é este app
-Este é um port por camada de compatibilidade: a versão original de PC do
-Mercenaries 2: World in Flames roda sem modificações, traduzida em tempo real:
+Um launcher para rodar no Android o cliente de PC do Digital Tales Origin
+que o próprio jogador instala. O cliente roda sem modificações:
   • Box64 traduz o processador (x86 → ARM64)
   • Wine traduz o Windows para Linux/Android
-  • DXVK traduz o DirectX 9 para Vulkan
-O app é um fork do Winlator, com tela, controles e configurações próprias
-para este jogo. Não é uma recompilação do jogo.
+  • DXVK traduz o DirectX para Vulkan
+O app é um fork do Winlator, com tela, controles e configurações próprias.
 
-Nenhum arquivo do jogo é distribuído. É necessária uma cópia própria do jogo.
-Projeto de fã, sem afiliação com a Electronic Arts ou a Pandemic Studios.
-"Mercenaries" é marca de seus respectivos donos.
+Nenhum arquivo do jogo é distribuído. O app não altera o cliente nem o
+anti-cheat. Sem afiliação com a equipe do Digital Tales Origin.
+Digimon é marca da Bandai Namco / Toei Animation.
 
 ───────────────────────────────
 BASE DO APP
@@ -38,6 +37,8 @@ FluidSynth — LGPL 2.1
 zstd-jni — Luben Karavelov — BSD
 Apache Commons Compress e XZ for Java — Apache 2.0 / domínio público
 AndroidX e Material Components — Google — Apache 2.0
+ncrypt.dll corrigida — feita a partir do Wine (LGPL 2.1 ou posterior);
+  código e correção na pasta tools/ncrypt-fix do repositório.
 
 ───────────────────────────────
 BAIXADOS PELO JOGADOR (não vêm no APK)
@@ -49,24 +50,19 @@ Drivers Turnip da comunidade, baixados das páginas de cada autor:
   MrPurple666 (Purple Turnip) — github.com/MrPurple666/purple-turnip
   Construídos a partir do Mesa (MIT). Formato AdrenoTools (bylaws).
 
-Frame Gen (em desenvolvimento):
-  Lossless Scaling — THS (Steam). A Lossless.dll é do próprio jogador
-  e nunca é distribuída pelo app.
-  lsfg-vk — PancakeTAS e colaboradores — lsfg-vk.dev (referência).
-
 ───────────────────────────────
 REFERÊNCIAS E INSPIRAÇÃO
 ───────────────────────────────
-GameNative — utkarshdalal — referência para frame gen no Android
 Daedalus Emulator (erickmendes22) — ports de God of War III e inFAMOUS,
   referência para a tela de drivers
 PortHub — RouBR-dev — catálogo de ports para Android
-PCGamingWiki — informações sobre a versão de PC
 
 ───────────────────────────────
 CÓDIGO-FONTE
 ───────────────────────────────
 Como o app usa componentes LGPL (Winlator, Wine e outros), o código-fonte
 das partes modificadas deve acompanhar o APK quando ele for distribuído.
+
+Código: github.com/Alway-L/DTO-Mobile
 
 Obrigado a todos os desenvolvedores desses projetos.

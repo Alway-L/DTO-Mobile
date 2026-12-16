@@ -340,7 +340,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                         "Isso é carregado quando o jogo abre (Wine, driver de vídeo e DirectX).\n\n" +
                         "Salve o progresso no jogo antes. Reiniciar agora?")
             .setPositiveButton("Reiniciar o jogo", (d, w) -> {
-                PreferenceManager.getDefaultSharedPreferences(this).edit().putBoolean(MercsLauncherActivity.PREF_AUTOPLAY, true).commit();
+                PreferenceManager.getDefaultSharedPreferences(this).edit().putBoolean(DtoLauncherActivity.PREF_AUTOPLAY, true).commit();
                 exit();
             })
             .setNegativeButton("Depois", null)
@@ -542,7 +542,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 // port M2: confirma antes de sair
                 new android.app.AlertDialog.Builder(this)
                     .setTitle("Sair do jogo?")
-                    .setMessage("O progresso que não foi salvo no jogo será perdido.")
+                    .setMessage("O jogo será fechado e você sai do servidor.")
                     .setPositiveButton("Sair", (d, w) -> exit())
                     .setNegativeButton("Continuar jogando", null)
                     .show();
@@ -550,12 +550,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             case R.id.menu_item_m2_resume:
                 drawerLayout.closeDrawers();
                 break;
-            case R.id.menu_item_m2_settings:
-            case R.id.menu_item_m2_framegen: {
+            case R.id.menu_item_m2_settings: {
                 m2SettingsSnapshot = M2SettingsActivity.snapshot(this);
                 Intent intent = new Intent(this, M2SettingsActivity.class);
                 intent.putExtra(M2SettingsActivity.EXTRA_IN_GAME, true);
-                if (item.getItemId() == R.id.menu_item_m2_framegen) intent.putExtra(M2SettingsActivity.EXTRA_SCROLL_FRAMEGEN, true);
                 drawerLayout.closeDrawers();
                 startActivityForResult(intent, M2_SETTINGS_REQUEST_CODE);
                 break;
@@ -569,7 +567,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 boolean show = inputControlsView.getVisibility() != View.VISIBLE || !inputControlsView.isShowTouchscreenControls();
                 ControlsProfile current = inputControlsView.getProfile();
                 if (show) {
-                    if (current == null) current = inputControlsManager.getProfile(MercsLauncherActivity.CONTROLS_PROFILE_ID);
+                    if (current == null) current = inputControlsManager.getProfile(DtoLauncherActivity.CONTROLS_PROFILE_ID);
                     if (current != null) showInputControls(current);
                     inputControlsView.setShowTouchscreenControls(true);
                 }
@@ -585,7 +583,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                 break;
             case R.id.menu_item_m2_edit_controls: {
                 ControlsProfile current = inputControlsView.getProfile();
-                final int profileId = current != null ? current.id : MercsLauncherActivity.CONTROLS_PROFILE_ID;
+                final int profileId = current != null ? current.id : DtoLauncherActivity.CONTROLS_PROFILE_ID;
                 Intent intent = new Intent(this, ControlsEditorActivity.class);
                 intent.putExtra("profile_id", profileId);
                 editInputControlsCallback = () -> {

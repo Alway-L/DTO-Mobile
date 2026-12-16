@@ -26,11 +26,11 @@ import java.util.Locale;
 
 /**
  * Log de diagnostico do jogo: grava a saida do Wine, Box64 e DXVK em
- * Download/Mercenarios2_log.txt (substituido a cada vez que o jogo abre).
+ * Download/DTO_Mobile_log.txt (substituido a cada vez que o jogo abre).
  */
 public final class M2Log implements Callback<String> {
-    public static final String K_LOG = "m2_debug_log", D_LOG = "0";
-    public static final String FILE_NAME = "Mercenarios2_log.txt";
+    public static final String K_LOG = "m2_debug_log", D_LOG = "1";
+    public static final String FILE_NAME = "DTO_Mobile_log.txt";
 
     private BufferedWriter writer;
 
@@ -38,15 +38,14 @@ public final class M2Log implements Callback<String> {
         try {
             writer = new BufferedWriter(new FileWriter(file(), false));
             SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(context);
-            writer.write("=== Mercenários 2 Port – log de diagnóstico ===\n");
+            writer.write("=== DTO Mobile – log de diagnóstico ===\n");
             writer.write("Data: " + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()) + "\n");
             writer.write("Aparelho: " + Build.MANUFACTURER + " " + Build.MODEL + " · Android " + Build.VERSION.RELEASE +
                 " · SoC " + (Build.VERSION.SDK_INT >= 31 ? Build.SOC_MODEL : Build.HARDWARE) + "\n");
-            writer.write("Configuração: " + M2SettingsActivity.summary(p) + M2FrameGen.summary(context) + "\n");
+            writer.write("Configuração: " + M2SettingsActivity.summary(p) + "\n");
             writer.write("Driver: " + p.getString(M2SettingsActivity.K_GPU, M2SettingsActivity.D_GPU) +
                 " · DirectX: " + p.getString(M2SettingsActivity.K_DX, M2SettingsActivity.D_DX) +
-                " · Box64: " + p.getString(M2SettingsActivity.K_BOX64, M2SettingsActivity.D_BOX64) +
-                " · Qualidade: " + p.getString(M2SettingsActivity.K_QUALITY, M2SettingsActivity.D_QUALITY) + "\n");
+                " · Box64: " + p.getString(M2SettingsActivity.K_BOX64, M2SettingsActivity.D_BOX64) + "\n");
             // controles fisicos conectados e se tem mapeamento proprio
             StringBuilder pads = new StringBuilder();
             for (int id : android.view.InputDevice.getDeviceIds()) {
@@ -122,7 +121,7 @@ public final class M2Log implements Callback<String> {
         EnvVars env = new EnvVars(container.getEnvVars());
         for (String k : new String[]{"WINEDEBUG", "DXVK_LOG_LEVEL", "BOX64_SHOWSEGV", "BOX64_LOG"}) env.remove(k);
         if (on) {
-            env.put("WINEDEBUG", "fixme-all,err+all,warn+module");
+            env.put("WINEDEBUG", "fixme-all,err+all,warn+module,+loaddll");
             env.put("DXVK_LOG_LEVEL", "info");
             env.put("BOX64_SHOWSEGV", "1");
         }
@@ -139,13 +138,36 @@ public final class M2Log implements Callback<String> {
         dir.mkdirs();
         File copy = new File(dir, FILE_NAME);
         if (!FileUtils.copy(src, copy)) return false;
+        appendLauncherLog(activity, copy);
         Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".FileProvider", copy);
         Intent intent = new Intent(Intent.ACTION_SEND);
         intent.setType("text/plain");
         intent.putExtra(Intent.EXTRA_STREAM, uri);
-        intent.putExtra(Intent.EXTRA_SUBJECT, "Log do Mercenários 2 Port");
+        intent.putExtra(Intent.EXTRA_SUBJECT, "Log do DTO Mobile");
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         activity.startActivity(Intent.createChooser(intent, "Enviar log"));
         return true;
+    }
+
+    /** Junta o launcher.log do Digital Tales (fica dentro do Wine) no final do log enviado. */
+    private static void appendLauncherLog(Context context, File target) {
+        try {
+            int id = PreferenceManager.getDefaultSharedPreferences(context).getInt("m2_container_id", 0);
+            Container c = new com.winlator.container.ContainerManager(context).getContainerById(id);
+            if (c == null) return;
+            File[] candidates = {
+                new File(c.getUserDir(), "AppData/Local/DigitalTales/launcher.log"),
+                new File(c.getRootDir(), ".wine/drive_c/Games/DigitalTales/launcher.log")};
+            try (BufferedWriter w = new BufferedWriter(new FileWriter(target, true))) {
+                for (File f : candidates) {
+                    if (!f.isFile()) continue;
+                    w.write("\n\n===== " + f.getName() + " (" + f.getParentFile().getName() + ") =====\n");
+                    String text = FileUtils.readString(f);
+                    if (text.length() > 200000) text = text.substring(text.length() - 200000);
+                    w.write(text);
+                }
+            }
+        }
+        catch (Exception ignored) {}
     }
 }

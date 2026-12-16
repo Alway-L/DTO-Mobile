@@ -24,8 +24,8 @@
         android:allowAudioPlaybackCapture="true"
         android:label="@string/app_name">
 
-        <!-- Tela inicial do port Mercenarios 2 (Arise Studios) -->
-        <activity android:name="com.winlator.MercsLauncherActivity"
+        <!-- Tela inicial do DTO Mobile -->
+        <activity android:name="com.winlator.DtoLauncherActivity"
             android:theme="@style/M2Theme"
             android:exported="true"
             android:screenOrientation="sensorLandscape"

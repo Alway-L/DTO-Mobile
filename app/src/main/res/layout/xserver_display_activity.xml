@@ -17,7 +17,7 @@
         android:layout_gravity="start"
         android:id="@+id/NavigationView"
         app:headerLayout="@layout/m2_menu_header"
-        app:itemIconTint="#F28C28"
+        app:itemIconTint="#3DB8F5"
         app:itemTextColor="#FFFFFF"
         app:itemTextAppearance="@style/M2MenuItemText"
         android:background="#1B1F24"

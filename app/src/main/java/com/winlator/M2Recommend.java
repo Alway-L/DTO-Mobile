@@ -24,11 +24,10 @@ public final class M2Recommend {
     public static final String RECOMMENDED = "recommended", MANUAL = "manual";
     public static final String D_PROFILE = RECOMMENDED;
 
-    /** Opcoes que o modo Recomendado controla (HUD, audio e Frame Gen ficam por conta do jogador). */
+    /** Opcoes que o modo Recomendado controla (HUD e audio ficam por conta do jogador). */
     public static final String[] MANAGED = {
         M2SettingsActivity.K_SCREEN, M2SettingsActivity.K_RES, M2SettingsActivity.K_GPU, M2SettingsActivity.K_DX,
-        M2SettingsActivity.K_FPS, M2SettingsActivity.K_QUALITY, M2SettingsActivity.K_CORES,
-        M2SettingsActivity.K_LAA, M2SettingsActivity.K_BOX64};
+        M2SettingsActivity.K_FPS, M2SettingsActivity.K_CORES, M2SettingsActivity.K_BOX64};
 
     public static final class Result {
         public final Map<String, String> values = new LinkedHashMap<>();
@@ -77,28 +76,25 @@ public final class M2Recommend {
         r.tierName = new String[]{"básico", "intermediário", "forte", "topo de linha"}[tier];
 
         Map<String, String> v = r.values;
-        String[] res = {"854x480", "960x540", "1280x720", "1600x900"};
+        // jogos online costumam exigir 720 linhas ou mais; 720 tambem deixa a interface maior na tela pequena
+        String[] res = {"1280x720", "1280x720", "1280x720", "1280x720"};
         String[] fps = {"30", "30", "45", "60"};
-        String[] quality = {"low", "low", "medium", "medium"};
         v.put(M2SettingsActivity.K_SCREEN, M2SettingsActivity.SCREEN_NATIVE);
         v.put(M2SettingsActivity.K_RES, res[tier]);
         v.put(M2SettingsActivity.K_GPU, adreno > 0 ? GraphicsDrivers.TURNIP : GraphicsDrivers.VORTEK);
         v.put(M2SettingsActivity.K_DX, adreno >= 600 ? "auto" : "1.10.3");
         v.put(M2SettingsActivity.K_FPS, fps[tier]);
-        v.put(M2SettingsActivity.K_QUALITY, quality[tier]);
         v.put(M2SettingsActivity.K_CORES, M2SettingsActivity.fastCores() != null ? "fast" : "all");
-        v.put(M2SettingsActivity.K_LAA, "1");
         v.put(M2SettingsActivity.K_BOX64, M2SettingsActivity.D_BOX64);
 
         r.reasons.add("Aparelho " + r.tierName + ": " + r.gpu + (lowRam ? " com pouca memória" : "") + ".");
         r.reasons.add(adreno > 0
-            ? "Driver: Turnip embutido — o mais testado com este port (os da internet podem causar chiado e quedas de FPS)."
+            ? "Driver: Turnip embutido — o mais testado com o app."
             : "Driver: Vortek — sua GPU não é Adreno, então usa o driver do próprio celular.");
         r.reasons.add("Resolução " + res[tier].replace("x", "×") + " em tela cheia, sem distorcer a imagem.");
         r.reasons.add("Limite de " + fps[tier] + " FPS: mais estável, com menos calor e bateria" +
             (tier == 3 ? "." : " (FPS que sobe e desce parece mais travado que um FPS fixo)."));
-        r.reasons.add("Qualidade " + (quality[tier].equals("low") ? "baixa" : "média") +
-            ", memória estendida ligada e só os núcleos rápidos da CPU.");
+        r.reasons.add("Só os núcleos rápidos da CPU, para o Box64 não engasgar.");
         cached = r;
         return r;
     }

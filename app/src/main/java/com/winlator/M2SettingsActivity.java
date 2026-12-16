@@ -66,9 +66,7 @@ public class M2SettingsActivity extends AppCompatActivity {
     public static final String K_AUDIO = "m2_audio", D_AUDIO = AudioDrivers.ALSA;
     public static final String K_SCREEN = "m2_screen_mode", D_SCREEN = "native";
     public static final String SCREEN_FIT = "fit", SCREEN_STRETCH = "stretch", SCREEN_NATIVE = "native";
-    public static final String K_QUALITY = "m2_game_quality", D_QUALITY = "medium";
     public static final String K_CORES = "m2_cpu_cores", D_CORES = "fast";
-    public static final String K_LAA = "m2_large_address", D_LAA = "1";
 
     private static final Opt[] RES = {
         new Opt("854×480", "854x480"), new Opt("960×540", "960x540"), new Opt("1280×720", "1280x720"),
@@ -90,42 +88,11 @@ public class M2SettingsActivity extends AppCompatActivity {
     private static final Opt[] SCREEN = {
         new Opt("Tela cheia (sem distorção)", SCREEN_NATIVE), new Opt("Esticada", SCREEN_STRETCH),
         new Opt("Original 16:9 (com barras)", SCREEN_FIT)};
-    private static final Opt[] QUALITY = {
-        new Opt("Baixa (mais FPS)", "low"), new Opt("Média", "medium"), new Opt("Alta", "high"),
-        new Opt("Não alterar", "keep")};
     private static final Opt[] CORES = {
         new Opt("Só os rápidos", "fast"), new Opt("Todos", "all")};
 
-    /** Valores do [Render] do Mercs2.ini por qualidade (so chaves que ja existem no arquivo). */
-    private static final String[][] QUALITY_KEYS = {
-        //  chave                 baixa  media  alta
-        {"EnableShadows",         "0",   "1",   "1"},
-        {"ViewDistance",          "40",  "60",  "75"},
-        {"WaterDetail",           "0",   "1",   "2"},
-        {"EnableWaterEffects",    "0",   "1",   "1"},
-        {"SkyDetail",             "0",   "1",   "2"},
-        {"ParticleDetailLevel",   "0",   "1",   "2"},
-        {"ModelDetailLevel",      "1",   "1",   "2"},
-        {"DetailLevel",           "0",   "1",   "2"},
-        {"MotionBlur",            "0",   "0",   "1"},
-        {"FSAA",                  "0",   "0",   "0"},
-    };
     private static final Opt[] AUDIO = {
         new Opt("ALSA", AudioDrivers.ALSA), new Opt("PulseAudio", AudioDrivers.PULSEAUDIO)};
-
-    private static final int REQUEST_EXPORT = 21;
-    private static final int REQUEST_IMPORT = 22;
-    private static final int REQUEST_DLL = 23;
-
-    private static final Opt[] FG_MULT = {
-        new Opt("Desligado", "0"), new Opt("2x", "2"), new Opt("3x", "3"), new Opt("4x", "4")};
-    private static final Opt[] FG_FLOW = {
-        new Opt("Leve", "0.50"), new Opt("Equilibrada", "0.75"), new Opt("Alta", "1.00")};
-    private static final Opt[] FG_PERF = {
-        new Opt("Ligado", "1"), new Opt("Desligado", "0")};
-    /** Pasta dos saves dentro do Wine (igual ao PC: Documentos\My Games\Mercenaries 2). */
-    private static final String SAVE_DIR = "Documents/My Games/Mercenaries 2";
-    private static final String ZIP_ROOT = "Mercenaries 2/";
 
     private SharedPreferences prefs;
 
@@ -171,9 +138,8 @@ public class M2SettingsActivity extends AppCompatActivity {
         container.setAudioDriver(p.getString(K_AUDIO, D_AUDIO));
         String cores = p.getString(K_CORES, D_CORES).equals("fast") ? fastCores() : null;
         container.setCPUList(cores);
-        container.setCPUListWoW64(cores); // o Mercenarios 2 e 32 bits: e essa lista que ele usa
+        container.setCPUListWoW64(cores);
 
-        M2FrameGen.applyTo(activity, container);
         M2Log.applyTo(activity, container);
     }
 
@@ -249,49 +215,6 @@ public class M2SettingsActivity extends AppCompatActivity {
         return PreferenceManager.getDefaultSharedPreferences(context).getString(K_SCREEN, D_SCREEN).equals(SCREEN_STRETCH);
     }
 
-    /**
-     * Ajusta o Mercs2.ini da pasta do jogo para a resolucao escolhida (ScrW/ScrH/Widescreen),
-     * assim o jogo ja abre no tamanho certo. Mantem todas as outras linhas.
-     */
-    public static void syncGameIni(Context context, String gameDir, String screenSize) {
-        int fpsTarget = 0;
-        try {
-            fpsTarget = Integer.parseInt(PreferenceManager.getDefaultSharedPreferences(context).getString(K_FPS, D_FPS));
-        }
-        catch (NumberFormatException ignored) {}
-        String quality = PreferenceManager.getDefaultSharedPreferences(context).getString(K_QUALITY, D_QUALITY);
-        int qi = quality.equals("low") ? 1 : quality.equals("medium") ? 2 : quality.equals("high") ? 3 : 0;
-        File ini = new File(gameDir, "Mercs2.ini");
-        if (!ini.isFile() || !ini.canWrite()) return;
-        int x = screenSize.indexOf('x');
-        String w = screenSize.substring(0, x), h = screenSize.substring(x + 1);
-        boolean wide = Integer.parseInt(w) * 3 > Integer.parseInt(h) * 4 + 8;
-
-        StringBuilder out = new StringBuilder();
-        boolean inRender = false;
-        for (String line : FileUtils.readLines(ini)) {
-            String t = line.trim();
-            if (t.startsWith("[")) inRender = t.equalsIgnoreCase("[Render]");
-            else if (inRender) {
-                if (t.startsWith("ScrW=")) line = "ScrW=" + w;
-                else if (t.startsWith("ScrH=")) line = "ScrH=" + h;
-                else if (t.startsWith("Widescreen=")) line = "Widescreen=" + (wide ? "1" : "0");
-                // acima de 60: tira a espera pela sincronia de 60 Hz do jogo; quem segura o FPS e o limitador do DXVK
-                else if (t.startsWith("PresentImmediate=")) line = "PresentImmediate=" + (fpsTarget > 60 ? "1" : "0");
-                else if (qi > 0) {
-                    for (String[] q : QUALITY_KEYS) {
-                        if (t.startsWith(q[0] + "=")) {
-                            line = q[0] + "=" + q[qi];
-                            break;
-                        }
-                    }
-                }
-            }
-            out.append(line).append("\r\n");
-        }
-        FileUtils.writeString(ini, out.toString());
-    }
-
     private static String labelOf(Opt[] opts, String value) {
         for (Opt o : opts) if (o.value.equals(value)) return o.label;
         return value;
@@ -361,39 +284,13 @@ public class M2SettingsActivity extends AppCompatActivity {
         int screenHz = M2Ui.maxRefreshRate(this);
         addRow(card, "Limite de FPS", "Sua tela vai até " + screenHz + " Hz. 90 e 120 só aparecem na tela se ela chegar nisso; " +
             "30 deixa estável e esquenta menos (não vale no WineD3D)", K_FPS, D_FPS, FPS);
-        addRow(card, "Qualidade gráfica do jogo", "Ajusta sombras, distância de visão, água e partículas no Mercs2.ini. Baixa = bem mais FPS",
-            K_QUALITY, D_QUALITY, QUALITY);
         addRow(card, "Núcleos da CPU", "Só os rápidos evita os núcleos de economia e reduz as quedas de FPS",
             K_CORES, D_CORES, CORES);
-        addRow(card, "Memória estendida (4 GB)",
-            "Corrige o erro \"insufficient RAM (610 MB Required)\": deixa o jogo usar 4 GB em vez de 2 GB. Recomendado ligado",
-            K_LAA, D_LAA, new Opt[]{new Opt("Ligada", "1"), new Opt("Desligada", "0")});
         addRow(card, "Box64 (CPU)", "Se o jogo travar ou fechar, use Estabilidade", K_BOX64, D_BOX64, BOX64);
         addRow(card, "Contador de FPS", null, K_HUD, D_HUD, HUD);
         addRow(card, "Áudio", "Se o som picotar, teste PulseAudio", K_AUDIO, D_AUDIO, AUDIO);
 
         buildDrivers(root);
-        final View frameGenAnchor = buildFrameGen(root);
-
-        TextView savesTitle = M2Ui.text(this, "SAVES", 18, M2Ui.ORANGE, true);
-        savesTitle.setPadding(0, M2Ui.dp(this, 20), 0, M2Ui.dp(this, 8));
-        root.addView(savesTitle);
-        LinearLayout saves = M2Ui.card(this);
-        root.addView(saves);
-        saves.addView(M2Ui.text(this, "Exporte para guardar um backup ou levar para outro celular. " +
-            "Também dá para restaurar o save do PC: compacte em .zip a pasta Documentos\\My Games\\Mercenaries 2 e escolha esse zip.",
-            12, M2Ui.MUTED, false));
-        LinearLayout saveButtons = new LinearLayout(this);
-        saveButtons.setOrientation(LinearLayout.HORIZONTAL);
-        saves.addView(saveButtons);
-        LinearLayout.LayoutParams s1 = new LinearLayout.LayoutParams(0, M2Ui.dp(this, 48), 1f);
-        s1.topMargin = M2Ui.dp(this, 10);
-        s1.rightMargin = M2Ui.dp(this, 8);
-        saveButtons.addView(M2Ui.button(this, "Exportar saves", M2Ui.BUTTON, v -> exportSaves()), s1);
-        LinearLayout.LayoutParams s2 = new LinearLayout.LayoutParams(0, M2Ui.dp(this, 48), 1f);
-        s2.topMargin = M2Ui.dp(this, 10);
-        s2.leftMargin = M2Ui.dp(this, 8);
-        if (!inGame) saveButtons.addView(M2Ui.button(this, "Restaurar saves", M2Ui.BUTTON, v -> importSaves()), s2); // nao com o jogo aberto
 
         TextView sysTitle = M2Ui.text(this, "SISTEMA", 18, M2Ui.ORANGE, true);
         sysTitle.setPadding(0, M2Ui.dp(this, 20), 0, 0);
@@ -440,11 +337,6 @@ public class M2SettingsActivity extends AppCompatActivity {
 
 
         setContentView(scroll);
-
-        // aberto pelo menu do jogo em "Frame Gen": rola direto ate a secao
-        if (getIntent().getBooleanExtra(EXTRA_SCROLL_FRAMEGEN, false) && frameGenAnchor != null) {
-            scroll.post(() -> scroll.scrollTo(0, Math.max(0, frameGenAnchor.getTop() - M2Ui.dp(this, 12))));
-        }
     }
 
     public static final String EXTRA_IN_GAME = "m2_in_game";
@@ -497,16 +389,13 @@ public class M2SettingsActivity extends AppCompatActivity {
     public static String labels(java.util.List<String> keys) {
         java.util.Map<String, String> n = new java.util.HashMap<>();
         n.put(K_RES, "resolução"); n.put(K_SCREEN, "modo de tela"); n.put(K_GPU, "driver de vídeo");
-        n.put(K_DX, "DirectX"); n.put(K_FPS, "limite de FPS"); n.put(K_QUALITY, "qualidade gráfica");
-        n.put(K_CORES, "núcleos da CPU"); n.put(K_LAA, "memória estendida"); n.put(K_BOX64, "Box64");
-        n.put(K_HUD, "contador de FPS"); n.put(K_AUDIO, "áudio"); n.put(M2FrameGen.K_MULT, "Frame Gen");
-        n.put(M2FrameGen.K_FLOW, "Frame Gen"); n.put(M2FrameGen.K_PERF, "Frame Gen"); n.put(M2Log.K_LOG, "log");
-        n.put("dll", "Frame Gen");
+        n.put(K_DX, "DirectX"); n.put(K_FPS, "limite de FPS");
+        n.put(K_CORES, "núcleos da CPU"); n.put(K_BOX64, "Box64");
+        n.put(K_HUD, "contador de FPS"); n.put(K_AUDIO, "áudio"); n.put(M2Log.K_LOG, "log");
         java.util.LinkedHashSet<String> out = new java.util.LinkedHashSet<>();
         for (String k : keys) out.add(n.containsKey(k) ? n.get(k) : k);
         return String.join(", ", out);
     }
-    public static final String EXTRA_SCROLL_FRAMEGEN = "m2_scroll_framegen";
 
     /** Fotografia das configuracoes, para saber se algo mudou enquanto o jogo estava aberto. */
     public static String snapshot(Context context) {
@@ -514,12 +403,9 @@ public class M2SettingsActivity extends AppCompatActivity {
         StringBuilder sb = new StringBuilder();
         // valores efetivos (com o padrao quando nunca foi escolhido), para nao acusar mudanca falsa
         String[][] keys = {
-            {K_RES, D_RES}, {K_SCREEN, D_SCREEN}, {K_GPU, D_GPU}, {K_DX, D_DX}, {K_FPS, D_FPS}, {K_QUALITY, D_QUALITY},
-            {K_CORES, D_CORES}, {K_LAA, D_LAA}, {K_BOX64, D_BOX64}, {K_HUD, D_HUD}, {K_AUDIO, D_AUDIO},
-            {M2FrameGen.K_MULT, M2FrameGen.D_MULT}, {M2FrameGen.K_FLOW, M2FrameGen.D_FLOW},
-            {M2FrameGen.K_PERF, M2FrameGen.D_PERF}, {M2Log.K_LOG, M2Log.D_LOG}};
+            {K_RES, D_RES}, {K_SCREEN, D_SCREEN}, {K_GPU, D_GPU}, {K_DX, D_DX}, {K_FPS, D_FPS},
+            {K_CORES, D_CORES}, {K_BOX64, D_BOX64}, {K_HUD, D_HUD}, {K_AUDIO, D_AUDIO}, {M2Log.K_LOG, M2Log.D_LOG}};
         for (String[] k : keys) sb.append(k[0]).append('=').append(p.getString(k[0], k[1])).append(';');
-        sb.append("dll=").append(M2FrameGen.hasDll(context));
         return sb.toString();
     }
 
@@ -579,7 +465,7 @@ public class M2SettingsActivity extends AppCompatActivity {
                 card.addView(t);
             }
             TextView tip = M2Ui.text(this, "As opções abaixo foram escolhidas pelo app. Mexer em qualquer uma passa para o modo Manual. " +
-                "Contador de FPS, áudio e Frame Gen continuam livres.", 12, M2Ui.MUTED, false);
+                "Contador de FPS e áudio continuam livres.", 12, M2Ui.MUTED, false);
             tip.setPadding(0, M2Ui.dp(this, 8), 0, 0);
             card.addView(tip);
         }
@@ -616,127 +502,6 @@ public class M2SettingsActivity extends AppCompatActivity {
             rebuildOnResume = true;
             startActivity(new Intent(this, M2DriversActivity.class));
         }));
-    }
-
-    /** Secao Frame Gen: primeiro a Lossless.dll, depois liberam 2x/3x/4x. */
-    private View buildFrameGen(LinearLayout root) {
-        TextView title = M2Ui.text(this, "FRAME GEN (LSFG)", 18, M2Ui.ORANGE, true);
-        title.setPadding(0, M2Ui.dp(this, 20), 0, M2Ui.dp(this, 8));
-        root.addView(title);
-
-        LinearLayout card = M2Ui.card(this);
-        root.addView(card);
-
-        if (M2FrameGen.autoImportFromDownloads(this)) toast("✔ Lossless.dll encontrada na pasta Download e carregada");
-        boolean hasDll = M2FrameGen.hasDll(this);
-        String status = hasDll
-            ? "✔  Lossless.dll carregada (" + (M2FrameGen.dllFile(this).length() / (1024 * 1024)) + " MB)"
-            : "✖  Lossless.dll não selecionada";
-        card.addView(M2Ui.text(this, status, 15, Color.WHITE, true));
-        card.addView(M2Ui.text(this,
-            "Usa a Lossless.dll do seu Lossless Scaling (Steam). No PC ela fica em " +
-            "steamapps\\common\\Lossless Scaling\\Lossless.dll. Copie para o celular e toque em Buscar no celular.",
-            12, M2Ui.MUTED, false));
-
-        LinearLayout buttons = new LinearLayout(this);
-        buttons.setOrientation(LinearLayout.HORIZONTAL);
-        card.addView(buttons);
-        LinearLayout.LayoutParams b0 = new LinearLayout.LayoutParams(0, M2Ui.dp(this, 48), 1f);
-        b0.topMargin = M2Ui.dp(this, 10);
-        b0.rightMargin = M2Ui.dp(this, 16);
-        buttons.addView(M2Ui.button(this, "🔍 Buscar no celular",
-            hasDll ? M2Ui.BUTTON : M2Ui.ORANGE, v -> searchDll()), b0);
-        LinearLayout.LayoutParams b1 = new LinearLayout.LayoutParams(0, M2Ui.dp(this, 48), 1f);
-        b1.topMargin = M2Ui.dp(this, 10);
-        buttons.addView(M2Ui.button(this, hasDll ? "Escolher outra" : "Escolher manualmente",
-            M2Ui.BUTTON, v -> pickDll()), b1);
-        if (hasDll) {
-            LinearLayout.LayoutParams b2 = new LinearLayout.LayoutParams(0, M2Ui.dp(this, 48), 1f);
-            b2.topMargin = M2Ui.dp(this, 10);
-            b2.leftMargin = M2Ui.dp(this, 16);
-            buttons.addView(M2Ui.button(this, "Remover", M2Ui.BUTTON_DARK, v -> {
-                M2FrameGen.removeDll(this);
-                build();
-            }), b2);
-        }
-
-        String locked = "Selecione a Lossless.dll primeiro";
-        addRow(card, "Multiplicador", "2x = dobra os quadros. Mais alto = mais fluido, porém mais atraso e calor",
-            M2FrameGen.K_MULT, M2FrameGen.D_MULT, FG_MULT, hasDll, locked);
-        addRow(card, "Qualidade", "Leve gasta menos GPU; Alta deixa a imagem gerada mais limpa",
-            M2FrameGen.K_FLOW, M2FrameGen.D_FLOW, FG_FLOW, hasDll, locked);
-        addRow(card, "Modo desempenho", "Recomendado ligado no celular",
-            M2FrameGen.K_PERF, M2FrameGen.D_PERF, FG_PERF, hasDll, locked);
-
-        TextView exp = M2Ui.text(this,
-            "⚠ Experimental: o motor de frame gen ainda está sendo integrado e será testado no celular. " +
-            "As escolhas já ficam salvas e são aplicadas assim que ele estiver pronto.",
-            12, M2Ui.WARNING, false);
-        exp.setPadding(0, M2Ui.dp(this, 6), 0, 0);
-        card.addView(exp);
-        return title;
-    }
-
-    /** Varre o celular atras da Lossless.dll; 1 achado = carrega, varios = pergunta qual. */
-    private void searchDll() {
-        final Handler main = new Handler(Looper.getMainLooper());
-        toast("Procurando a Lossless.dll no celular…");
-        Executors.newSingleThreadExecutor().execute(() -> {
-            final java.util.ArrayList<java.io.File> found = M2FrameGen.searchPhone();
-            main.post(() -> {
-                if (found.isEmpty()) {
-                    new AlertDialog.Builder(this)
-                        .setTitle("Não encontrei a Lossless.dll")
-                        .setMessage("Copie a Lossless.dll do PC para o celular (qualquer pasta, ex.: Download) e busque de novo. " +
-                                    "Se ela estiver no Google Drive, use \"Escolher manualmente\".")
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show();
-                }
-                else if (found.size() == 1) {
-                    importDll(Uri.fromFile(found.get(0)));
-                }
-                else {
-                    String[] names = new String[found.size()];
-                    for (int i = 0; i < names.length; i++) {
-                        java.io.File f = found.get(i);
-                        names[i] = f.getPath().replace(android.os.Environment.getExternalStorageDirectory().getPath(), "Interno") +
-                                   "  (" + (f.length() / (1024 * 1024)) + " MB)";
-                    }
-                    new AlertDialog.Builder(this)
-                        .setTitle("Encontrei " + names.length + " arquivos. Qual usar?")
-                        .setItems(names, (d, which) -> importDll(Uri.fromFile(found.get(which))))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
-                }
-            });
-        });
-    }
-
-    private void pickDll() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("*/*");
-        startActivityForResult(intent, REQUEST_DLL);
-    }
-
-    private void importDll(final Uri uri) {
-        final Handler main = new Handler(Looper.getMainLooper());
-        toast("Copiando a Lossless.dll…");
-        Executors.newSingleThreadExecutor().execute(() -> {
-            String msg;
-            try {
-                long size = M2FrameGen.importDll(this, uri);
-                msg = "✔ Lossless.dll carregada (" + (size / (1024 * 1024)) + " MB). Escolha 2x, 3x ou 4x.";
-            }
-            catch (IOException e) {
-                msg = "Não deu: " + e.getMessage();
-            }
-            final String m = msg;
-            main.post(() -> {
-                toast(m);
-                build();
-            });
-        });
     }
 
     /** Linha com titulo, dica e "pilulas" de opcoes (a escolhida fica laranja). */
@@ -809,8 +574,7 @@ public class M2SettingsActivity extends AppCompatActivity {
 
     private void resetDefaults() {
         prefs.edit().remove(K_RES).remove(K_GPU).remove(K_DX).remove(K_FPS)
-            .remove(K_BOX64).remove(K_HUD).remove(K_AUDIO).remove(K_SCREEN).remove(K_QUALITY).remove(K_CORES).remove(K_LAA)
-            .remove(M2FrameGen.K_MULT).remove(M2FrameGen.K_FLOW).remove(M2FrameGen.K_PERF)
+            .remove(K_BOX64).remove(K_HUD).remove(K_AUDIO).remove(K_SCREEN).remove(K_CORES)
             .remove(M2Recommend.K_PROFILE).commit();
         M2Recommend.applyIfRecommended(this); // padrao = modo Recomendado
         build();
@@ -820,10 +584,9 @@ public class M2SettingsActivity extends AppCompatActivity {
     private void confirmReinstall() {
         new AlertDialog.Builder(this)
             .setTitle("Reinstalar ambiente Wine?")
-            .setMessage("Apaga o Wine do jogo (DirectX, VC++, registro). Os arquivos do jogo na sua pasta NÃO são apagados.\n\n" +
-                        "Os saves ficam dentro do Wine e também serão apagados. Use \"Exportar saves\" antes, se quiser guardar.")
+            .setMessage("Apaga o Wine do jogo (registro, configurações e a cópia do jogo feita dentro do app). " +
+                        "A pasta original que você escolheu NÃO é apagada. Sua conta e personagens ficam no servidor do jogo.")
             .setPositiveButton("Reinstalar", (d, w) -> reinstall())
-            .setNeutralButton("Exportar saves", (d, w) -> exportSaves())
             .setNegativeButton(android.R.string.cancel, null)
             .show();
     }
@@ -839,152 +602,6 @@ public class M2SettingsActivity extends AppCompatActivity {
         }
         manager.removeContainerAsync(container, () ->
             toast("Pronto. Ele será criado de novo ao tocar em Jogar."));
-    }
-
-    // ------------------------------------------------------------------ saves
-
-    private File getSaveDir() {
-        Container container = new ContainerManager(this).getContainerById(prefs.getInt("m2_container_id", 0));
-        return container != null ? new File(container.getUserDir(), SAVE_DIR) : null;
-    }
-
-    private void exportSaves() {
-        File dir = getSaveDir();
-        if (dir == null || !dir.isDirectory() || FileUtils.isEmpty(dir)) {
-            toast("Ainda não há saves. Jogue e salve pelo menos uma vez.");
-            return;
-        }
-        String name = "Mercenarios2_saves_" + new SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US).format(new Date()) + ".zip";
-        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("application/zip");
-        intent.putExtra(Intent.EXTRA_TITLE, name);
-        startActivityForResult(intent, REQUEST_EXPORT);
-    }
-
-    private void importSaves() {
-        if (getSaveDir() == null) {
-            toast("Toque em Jogar uma vez antes, para o app preparar o Wine. Depois restaure.");
-            return;
-        }
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("*/*");
-        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"});
-        startActivityForResult(intent, REQUEST_IMPORT);
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
-        final Uri uri = data.getData();
-        if (requestCode == REQUEST_DLL) importDll(uri);
-        else if (requestCode == REQUEST_EXPORT) runIO(() -> doExport(uri), "Saves exportados ✔");
-        else if (requestCode == REQUEST_IMPORT) {
-            new AlertDialog.Builder(this)
-                .setTitle("Restaurar saves?")
-                .setMessage("Os saves atuais do celular serão substituídos pelos do arquivo escolhido.")
-                .setPositiveButton("Restaurar", (d, w) -> runIO(() -> doImport(uri), "Saves restaurados ✔"))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-        }
-    }
-
-    private interface IOTask { int run() throws IOException; }
-
-    /** Roda fora da tela principal e avisa o resultado (a tarefa devolve quantos arquivos processou). */
-    private void runIO(IOTask task, String okMsg) {
-        final Handler main = new Handler(Looper.getMainLooper());
-        Executors.newSingleThreadExecutor().execute(() -> {
-            String msg;
-            try {
-                int n = task.run();
-                msg = n > 0 ? okMsg + " (" + n + " arquivo" + (n > 1 ? "s" : "") + ")" : "Nenhum arquivo de save encontrado nesse zip.";
-            }
-            catch (Exception e) {
-                msg = "Erro: " + e.getMessage();
-            }
-            final String m = msg;
-            main.post(() -> toast(m));
-        });
-    }
-
-    private int doExport(Uri uri) throws IOException {
-        File dir = getSaveDir();
-        int[] count = {0};
-        try (OutputStream out = getContentResolver().openOutputStream(uri);
-             ZipOutputStream zip = new ZipOutputStream(out)) {
-            zipDir(zip, dir, ZIP_ROOT, count);
-        }
-        return count[0];
-    }
-
-    private static void zipDir(ZipOutputStream zip, File dir, String prefix, int[] count) throws IOException {
-        File[] files = dir.listFiles();
-        if (files == null) return;
-        byte[] buf = new byte[64 * 1024];
-        for (File f : files) {
-            if (f.isDirectory()) {
-                zipDir(zip, f, prefix + f.getName() + "/", count);
-            }
-            else {
-                zip.putNextEntry(new ZipEntry(prefix + f.getName()));
-                try (InputStream in = new FileInputStream(f)) {
-                    int r;
-                    while ((r = in.read(buf)) != -1) zip.write(buf, 0, r);
-                }
-                zip.closeEntry();
-                count[0]++;
-            }
-        }
-    }
-
-    /**
-     * Aceita zip exportado pelo app ou feito no PC. O caminho e normalizado para dentro de
-     * "Mercenaries 2": tudo antes de "Mercenaries 2/" e descartado; arquivos soltos vao para SaveGames/.
-     */
-    private int doImport(Uri uri) throws IOException {
-        File dir = getSaveDir();
-        File tmp = new File(getCacheDir(), "m2_import");
-        FileUtils.delete(tmp);
-        tmp.mkdirs();
-        String tmpCanonical = tmp.getCanonicalPath() + File.separator;
-
-        int count = 0;
-        byte[] buf = new byte[64 * 1024];
-        try (InputStream in = getContentResolver().openInputStream(uri);
-             ZipInputStream zip = new ZipInputStream(in)) {
-            ZipEntry entry;
-            while ((entry = zip.getNextEntry()) != null) {
-                if (entry.isDirectory()) continue;
-                String name = entry.getName().replace('\\', '/');
-                int idx = name.toLowerCase(Locale.ENGLISH).lastIndexOf("mercenaries 2/");
-                if (idx != -1) name = name.substring(idx + "mercenaries 2/".length());
-                if (name.isEmpty() || name.startsWith("__MACOSX")) continue;
-                if (!name.contains("/")) name = "SaveGames/" + name;
-
-                File target = new File(tmp, name);
-                if (!target.getCanonicalPath().startsWith(tmpCanonical)) continue; // protege contra "../"
-                target.getParentFile().mkdirs();
-                try (OutputStream out = new FileOutputStream(target)) {
-                    int r;
-                    while ((r = zip.read(buf)) != -1) out.write(buf, 0, r);
-                }
-                count++;
-            }
-        }
-
-        if (count > 0) {
-            FileUtils.delete(dir);
-            dir.getParentFile().mkdirs();
-            if (!tmp.renameTo(dir)) {
-                FileUtils.copy(tmp, dir);
-                FileUtils.delete(tmp);
-            }
-        }
-        else FileUtils.delete(tmp);
-        return count;
     }
 
     private void toast(String msg) {

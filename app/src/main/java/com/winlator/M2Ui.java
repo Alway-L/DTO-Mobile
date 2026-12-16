@@ -11,7 +11,7 @@ import android.widget.TextView;
 
 /** Cores e componentes visuais compartilhados das telas do port Mercenarios 2. */
 public final class M2Ui {
-    public static final int ORANGE = Color.parseColor("#F28C28");
+    public static final int ORANGE = Color.parseColor("#3DB8F5");
     public static final int MUTED = Color.parseColor("#B0B6BE");
     public static final int BUTTON = Color.parseColor("#3A4350");
     public static final int BUTTON_DARK = Color.parseColor("#2A3038");

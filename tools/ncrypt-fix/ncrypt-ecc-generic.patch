@@ -1,0 +1,64 @@
+--- main.orig.c	2026-12-16 00:20:00.492676677 -0300
++++ main.c	2026-12-16 00:20:00.506437903 -0300
+@@ -471,6 +471,7 @@
+     NTSTATUS status;
+     ULONG bitlen, i;
+     BCRYPT_ALG_HANDLE alg;
++    ULONG generic_magic = 0;
+ 
+     TRACE("(%#Ix, %#Ix, %s, %p, %p, %p, %lu, %#lx)\n", provider, decrypt_key, wine_dbgstr_w(type),
+           params, handle, data, datasize, flags);
+@@ -532,12 +533,52 @@
+         bitlen = 521;
+         break;
+     }
++    case BCRYPT_ECDSA_PUBLIC_GENERIC_MAGIC:
++    case BCRYPT_ECDSA_PRIVATE_GENERIC_MAGIC:
++    {
++        BCRYPT_ECCKEY_BLOB *ecc = (BCRYPT_ECCKEY_BLOB *)data;
++        BOOL priv = header->Magic == BCRYPT_ECDSA_PRIVATE_GENERIC_MAGIC;
++        if (datasize < sizeof(*ecc)) return NTE_INVALID_PARAMETER;
++        switch (ecc->cbKey)
++        {
++        case 32:
++            if (!(key = create_key_object(ECDSA_P256, provider))) return NTE_NO_MEMORY;
++            alg = BCRYPT_ECDSA_P256_ALG_HANDLE; bitlen = 256;
++            generic_magic = priv ? BCRYPT_ECDSA_PRIVATE_P256_MAGIC : BCRYPT_ECDSA_PUBLIC_P256_MAGIC;
++            break;
++        case 48:
++            if (!(key = create_key_object(ECDSA_P384, provider))) return NTE_NO_MEMORY;
++            alg = BCRYPT_ECDSA_P384_ALG_HANDLE; bitlen = 384;
++            generic_magic = priv ? BCRYPT_ECDSA_PRIVATE_P384_MAGIC : BCRYPT_ECDSA_PUBLIC_P384_MAGIC;
++            break;
++        case 66:
++            if (!(key = create_key_object(ECDSA_P521, provider))) return NTE_NO_MEMORY;
++            alg = BCRYPT_ECDSA_P521_ALG_HANDLE; bitlen = 521;
++            generic_magic = priv ? BCRYPT_ECDSA_PRIVATE_P521_MAGIC : BCRYPT_ECDSA_PUBLIC_P521_MAGIC;
++            break;
++        default:
++            return NTE_NOT_SUPPORTED;
++        }
++        break;
++    }
+     default:
+         FIXME("Unhandled key magic %#lx\n", header->Magic);
+         return NTE_INVALID_PARAMETER;
+     }
+ 
+-    if ((status = BCryptImportKeyPair(alg, NULL, type, &key->handle, data, datasize, 0)))
++    if (generic_magic)
++    {
++        BYTE *copy = malloc(datasize);
++        if (!copy) { free(key); return NTE_NO_MEMORY; }
++        memcpy(copy, data, datasize);
++        ((BCRYPT_KEY_BLOB *)copy)->Magic = generic_magic;
++        type = (generic_magic == BCRYPT_ECDSA_PRIVATE_P256_MAGIC || generic_magic == BCRYPT_ECDSA_PRIVATE_P384_MAGIC ||
++                generic_magic == BCRYPT_ECDSA_PRIVATE_P521_MAGIC) ? BCRYPT_ECCPRIVATE_BLOB : BCRYPT_ECCPUBLIC_BLOB;
++        status = BCryptImportKeyPair(alg, NULL, type, &key->handle, copy, datasize, 0);
++        free(copy);
++    }
++    else status = BCryptImportKeyPair(alg, NULL, type, &key->handle, data, datasize, 0);
++    if (status)
+     {
+         free(key);
+         return map_ntstatus(status);

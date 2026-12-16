@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cabecalho do menu dentro do jogo (port Mercenarios 2) -->
+<!-- Cabecalho do menu dentro do jogo (DTO Mobile) -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -26,15 +26,15 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="MERCENÁRIOS 2"
-            android:textColor="#F28C28"
+            android:text="DTO MOBILE"
+            android:textColor="#4FC3F7"
             android:textSize="20sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Jogo pausado no menu · Dev Alway-l"
+            android:text="Menu do jogo · Dev Alway-L"
             android:textColor="#B0B6BE"
             android:textSize="12sp" />
     </LinearLayout>
