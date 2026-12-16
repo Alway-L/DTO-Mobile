@@ -1,0 +1,30 @@
+# Android Studio / Gradle
+.gradle/
+build/
+*/build/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+*.iml
+.idea/
+.DS_Store
+*.apk
+*.aab
+*.ap_
+*.hprof
+
+# Chaves de assinatura nunca vao para o repositorio
+*.jks
+*.keystore
+keystore*.txt
+
+# Arquivos de terceiros que cada pessoa usa o seu (nunca enviar)
+Lossless.dll
+**/Lossless.dll
+*.ico
+# Arquivos de jogos nunca vao para o repositorio
+*.exe
+*.pak
+*.big
+*.iso

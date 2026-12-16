@@ -1,0 +1,85 @@
+name: Compilar APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Conferir se o projeto ja foi enviado
+        id: check
+        run: |
+          if [ -f gradlew ] && [ -d app ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::O projeto Android ainda nao foi enviado (falta gradlew ou a pasta app). Nada para compilar."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Java 21
+        if: steps.check.outputs.ok == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Gradle
+        if: steps.check.outputs.ok == 'true'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Chave de assinatura (mesma em todas as versoes)
+        if: steps.check.outputs.ok == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            mkdir -p ~/.android
+            echo "$KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+            echo "Usando a chave do repositorio: as versoes novas instalam por cima das antigas."
+          else
+            echo "::warning::Sem o segredo KEYSTORE_BASE64: cada APK sai com uma chave diferente e sera preciso desinstalar antes de atualizar."
+          fi
+
+      - name: Compilar
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Nomear o APK
+        if: steps.check.outputs.ok == 'true'
+        id: apk
+        run: |
+          src=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          name="DTO-Mobile-teste-${{ github.run_number }}.apk"
+          cp "$src" "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar o APK na compilacao
+        if: steps.check.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: ${{ steps.apk.outputs.name }}
+
+      - name: Publicar em Releases
+        if: steps.check.outputs.ok == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: teste-${{ github.run_number }}
+          name: DTO Mobile – teste ${{ github.run_number }}
+          prerelease: true
+          body: |
+            Versão de teste gerada automaticamente.
+            Projeto de fã, não oficial. O app não contém o jogo: é preciso ter o Digital Tales Origin instalado.
+          files: ${{ steps.apk.outputs.name }}
