@@ -22,9 +22,4 @@ keystore*.txt
 # Arquivos de terceiros que cada pessoa usa o seu (nunca enviar)
 Lossless.dll
 **/Lossless.dll
-*.ico
-# Arquivos de jogos nunca vao para o repositorio
-*.exe
-*.pak
-*.big
-*.iso
+# Arquivos de jogos tambem nunca vao para o repositorio (confira antes de enviar)
