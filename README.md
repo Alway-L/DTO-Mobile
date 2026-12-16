@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/icon.png" width="160" alt="Ícone do DTO Mobile"></p>
+<p align="center"><img src="docs/dto-mobile-icon.png" width="160" alt="Ícone do DTO Mobile"></p>
 
 <h1 align="center">DTO Mobile</h1>
 
